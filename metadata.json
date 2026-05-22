@@ -1,0 +1,6 @@
+{
+  "name": "Kosmofazowicze Portal Gier",
+  "description": "Kosmiczna platforma gamingowa z grami Web3, rankingami i wyzwaniami w ekosystemie Base.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
