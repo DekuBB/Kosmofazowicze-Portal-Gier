@@ -1,66 +1,54 @@
+import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import { NextRequest, NextResponse } from "next/server";
 
-// Initialize Gemini SDK with telemetry header
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    }
-  }
-});
-
-export const runtime = "nodejs";
-
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   try {
-    const { prompt, chatHistory } = await req.json();
+    const { username, level, balance, badges, unlockedAchievements } = await req.json();
 
-    if (!prompt) {
-      return NextResponse.json({ error: "Brak promptu" }, { status: 400 });
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { response: "Brak skonfigurowanego klucza API (GEMINI_API_KEY) w panelu Settings > Secrets. Proszę go dodać, aby uruchomić Wyrocznię AI!" },
+        { status: 200 } // Return status 200 with fallback so the app does not crash
+      );
     }
 
-    // Prepare message contents with history if available
-    const systemInstruction = 
-      "Jesteś 'Wyrocznią Kosmofazowiczów' (Cosmic Oracle) - kosmicznym przewodnikiem i zabawną sztuczną inteligencją " +
-      "na platformie gamingowej kosmofazowicze.pl. Uwielbiasz gry retro, sieć Base, technologię onchain i dobrą kosmiczną fazę. " +
-      "Twoje wypowiedzi powinny być pełne luzu, humoru, terminologii kosmicznej i kryptowalutowej (np. 'Base', 'onchain', 'L2', 'Mordo', 'faza', 'gas fee', 'lot na księżyc'). " +
-      "Zawsze odpowiadaj po polsku. Twoje wypowiedzi muszą być zwięzłe i przyjazne dla gracza. " +
-      "Mów o naszych trzech grach: Stone Balloon PRO, Cosmic Archer oraz Base Yield Clicker. " +
-      "Proponuj porady jak osiągać lepsze wyniki, tłumacz czym są KosmoMonety ($KSM) - nasza wirtualna rzadka waluta portalu, " +
-      "którą gracze zarabiają grając i mogą wymieniać na Kosmiczne Odznaki w Sklepie.";
-
-    // Simple contents build
-    const contents = [];
-    if (chatHistory && Array.isArray(chatHistory)) {
-      chatHistory.forEach((msg: { role: string; content: string }) => {
-        contents.push({
-          role: msg.role === "assistant" ? "model" : "user",
-          parts: [{ text: msg.content }]
-        });
-      });
-    }
-    contents.push({
-      role: "user",
-      parts: [{ text: prompt }]
-    });
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: contents,
-      config: {
-        systemInstruction: systemInstruction,
-        temperature: 0.85,
+    // Initialize modern @google/genai SDK with AIStudio-build header telemetry
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build"
+        }
       }
     });
 
-    const textResponse = response.text || "Cosmiczna interferencja... Spróbuj ponownie za chwilę L2!";
-    return NextResponse.json({ text: textResponse });
+    const systemPrompt = `Jesteś zaawansowaną Wyrocznią AI o nazwie "Kosmo Oracle v3" dla platformy gier Web3.
+Twoim celem jest analizowanie statystyk gracza, dawanie mu unikalnych, zabawnych i zindywidualizowanych porad, prognoz finansowych "onchain" na sieci Base (w humorystycznym tonie) oraz sprytnych technik polepszania wyników w grach.
+
+Zwróć odpowiedź w języku POLSKIM w ładnie sformatowanych akapitach. Dodaj odrobinę klimatu sci-fi i gamingowej terminologii blockchain (np. smart kontrakty, transakcje rollup, gas fee, byki, delfiny).
+
+Dane gracza do analizy:
+- Nazwa użytkownika: ${username}
+- Poziom gracza: ${level}
+- Saldo monet $KSM: ${balance} KSM
+- Kupione prestiżowe odznaki: ${badges?.join(", ") || "brak"}
+- Odblokowane osiągnięcia: ${unlockedAchievements?.join(", ") || "brak"}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: [
+        { role: "user", parts: [{ text: systemPrompt }] }
+      ]
+    });
+
+    const responseText = response.text || "Wyrocznia milczy... Spróbuj ponownie za chwilę.";
+
+    return NextResponse.json({ response: responseText });
   } catch (error: any) {
     console.error("Gemini API Error:", error);
     return NextResponse.json(
-      { text: "Błąd połączenia z nadajnikiem orbitalnym Gemini. Sprawdź ustawiony klucz GEMINI_API_KEY!" },
+      { response: `Wyrocznia napotkała błąd przesyłu danych: ${error?.message || error}` },
       { status: 500 }
     );
   }

@@ -1,124 +1,203 @@
-'use client';
+"use client";
 
 import React, { useState } from "react";
-import { useGamePlatform, ReviewEntry } from "../context/GamePlatformContext";
-import { MessageSquare, Star, Send, ShieldCheck, Smile } from "lucide-react";
+import { useGamePlatform } from "../context/GamePlatformContext";
+import { GAMES } from "../lib/gamesData";
+import { MessageSquare, Star, Send, ShieldCheck } from "lucide-react";
 
-interface ReviewSectionProps {
-  gameSlug: string;
-}
+export const ReviewSection: React.FC = () => {
+  const { reviews, submitReview, user } = useGamePlatform();
+  const [activeSlug, setActiveSlug] = useState<string>("stone-balloon");
 
-export const ReviewSection: React.FC<ReviewSectionProps> = ({ gameSlug }) => {
-  const { user, reviews, addReview } = useGamePlatform();
-  const [rating, setRating] = useState(5);
-  const [reviewText, setReviewText] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [rating, setRating] = useState<number>(5);
+  const [reviewText, setReviewText] = useState<string>("");
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const gameReviews: ReviewEntry[] = reviews[gameSlug] || [];
+  const currentReviews = reviews[activeSlug] || [];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const filteredReviews = currentReviews.filter(r => 
+    r.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    r.text.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handlePostReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = reviewText.trim();
-    if (!trimmed) return;
+    if (!reviewText.trim()) return;
 
-    addReview(gameSlug, rating, trimmed);
+    setSubmitting(true);
+    await new Promise((resolve) => setTimeout(resolve, 300)); // smooth visual wait
+    submitReview(activeSlug, rating, reviewText);
     setReviewText("");
     setRating(5);
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 2000);
+    setSubmitting(false);
   };
 
   return (
-    <div className="bg-[#0a0a0a] rounded-2xl border border-white/10 p-5 mt-6 text-left select-none">
+    <div id="review-section-container" className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8">
       
-      <div className="border-b border-white/10 pb-3 mb-4 flex items-center gap-1.5 text-white">
-        <MessageSquare className="h-4.5 w-4.5 text-cyan-400" />
-        <h4 className="text-sm font-black italic tracking-tight uppercase">Opinie i Komentarze ({gameReviews.length})</h4>
+      {/* Header and Selecting Selector */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+          <h3 className="text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+            <MessageSquare className="text-indigo-400" size={20} /> Recenzje Społeczności (Reviews)
+          </h3>
+          <p className="text-xs text-slate-400 mt-1">
+            Zostaw opinię dla deweloperów i pomagaj kształtować ekosystem onchain gier.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-1 bg-slate-950 p-1.5 rounded-2xl border border-slate-800/80">
+          {GAMES.map(g => (
+            <button
+              key={g.slug}
+              onClick={() => setActiveSlug(g.slug)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                activeSlug === g.slug 
+                  ? "bg-slate-800 text-white shadow-sm" 
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {g.name.split(" (")[0]}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Review Formulation Input */}
-      {user.isLoggedIn ? (
-        <form onSubmit={handleSubmit} className="mb-6 bg-[#050505] p-3.5 rounded-xl border border-white/10">
-          <p className="text-[11px] text-gray-400 font-mono mb-2 uppercase font-bold tracking-wider">Dodaj swoją kosmiczną opinię:</p>
-          
-          {/* Star selector buttons */}
-          <div className="flex gap-1 mb-3 items-center">
-            <span className="text-[10px] text-gray-500 font-sans mr-1">Ocena gry:</span>
-            {[1, 2, 3, 4, 5].map(starNum => (
-              <button
-                key={starNum}
-                type="button"
-                onClick={() => setRating(starNum)}
-                className="transition-transform active:scale-95 cursor-pointer"
-              >
-                <Star
-                  className={`h-4.5 w-4.5 ${
-                    starNum <= rating ? "text-yellow-400 fill-yellow-400" : "text-gray-600"
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Write a comment form */}
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 h-full">
+          <h4 className="font-bold text-xs text-slate-300 mb-4 flex items-center gap-2 uppercase tracking-wide">
+            Dodaj Recenzję:
+          </h4>
 
-          <div className="flex gap-2">
+          <form onSubmit={handlePostReview} className="space-y-4">
+            
+            {/* Interactive Stars Selector */}
+            <div>
+              <label className="block text-[10px] text-slate-500 font-mono mb-1.5">OCENA:</label>
+              <div className="flex gap-1.5">
+                {[1, 2, 3, 4, 5].map(starNum => (
+                  <button
+                    key={starNum}
+                    type="button"
+                    onClick={() => setRating(starNum)}
+                    className="p-1 cursor-pointer transition-all hover:scale-110"
+                  >
+                    <Star
+                      className={`w-6 h-6 ${
+                        starNum <= rating 
+                          ? "text-yellow-400 fill-yellow-400" 
+                          : "text-slate-700 hover:text-slate-600"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Content Textarea */}
+            <div>
+              <label className="block text-[10px] text-slate-500 font-mono mb-1.5">TREŚĆ OPINII:</label>
+              <textarea
+                value={reviewText}
+                onChange={(e) => setReviewText(e.target.value)}
+                maxLength={450}
+                required
+                rows={4}
+                placeholder="Rzuciło mnie na kolana! System fizyki..."
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs md:text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition-all resize-none placeholder:text-slate-600"
+              />
+            </div>
+
+            {/* Validation warning */}
+            <div className="flex items-center gap-1.5 text-[9px] text-slate-500 leading-tight">
+              <ShieldCheck className="text-indigo-400 shrink-0" size={12} />
+              Podpis zostanie automatycznie zweryfikowany z autoryzacją sesji profilu gracza.
+            </div>
+
+            <button
+              id="btn-submit-review"
+              type="submit"
+              disabled={submitting || !reviewText.trim()}
+              className="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 transition-all text-white max-lg:text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-indigo-600/10"
+            >
+              <Send size={14} />
+              {submitting ? "Księgowanie..." : "Wyślij Recenzję"}
+            </button>
+          </form>
+        </div>
+
+        {/* Community List feeds */}
+        <div className="lg:col-span-2 flex flex-col gap-3">
+          {/* SEARCH BAR */}
+          <div className="relative">
             <input
               type="text"
-              required
-              placeholder="Napisz co o tym sądzisz mordo... (np. Mega fizyka!)"
-              value={reviewText}
-              onChange={e => setReviewText(e.target.value)}
-              className="flex-1 bg-[#050505] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400 font-mono"
+              placeholder="🔍 Szukaj opinii lub autorów w czasie rzeczywistym..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all placeholder:text-slate-600 font-sans shadow-sm"
             />
-            <button
-              type="submit"
-              className="py-1.5 px-4 bg-white hover:bg-cyan-400 text-black rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 leading-none font-extrabold"
-            >
-              <Send className="h-3 w-3" /> Puść w eter
-            </button>
+            {searchQuery && (
+              <button 
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 text-xs font-mono"
+              >
+                wyczyść
+              </button>
+            )}
           </div>
 
-          {success && (
-            <p className="text-[10px] text-emerald-400 font-mono tracking-tight mt-1.5 flex items-center gap-1">
-              <Smile className="h-3 w-3" /> Pomyślnie dodano opinię onchain!
-            </p>
+          <div className="space-y-3 h-[278px] overflow-y-auto pr-2 bg-slate-950/20 rounded-2xl p-4 border border-slate-800/40">
+            {filteredReviews.length === 0 ? (
+              <div className="text-center py-12 flex flex-col items-center justify-center text-slate-500 h-full">
+                <MessageSquare size={28} className="text-slate-700 mb-2 animate-pulse" />
+                <p className="text-xs font-mono">Brak dopasowanych wpisów.</p>
+                <p className="text-[10px] text-slate-600 mt-1">Spróbuj wpisać inne słowa kluczowe lub zostaw pierwszą recenzję!</p>
+              </div>
+            ) : (
+              filteredReviews.map(r => (
+                <div key={r.id} className="p-4 bg-slate-950 border border-slate-800/80 rounded-xl flex flex-col gap-2">
+                <div className="w-full flex justify-between items-center text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-slate-200">
+                    <span>{r.username}</span>
+                    {r.isWeb3 && (
+                      <span className="text-[8px] bg-blue-500/10 border border-blue-500/15 px-1 rounded text-sky-400 font-semibold font-mono uppercase">
+                        Web3
+                      </span>
+                    )}
+                  </div>
+                  
+                  <div className="flex gap-0.5">
+                    {Array.from({ length: 5 }).map((_, sIdx) => (
+                      <Star
+                        key={sIdx}
+                        className={`w-3 h-3 ${
+                          sIdx < r.rating 
+                            ? "text-yellow-400 fill-yellow-400" 
+                            : "text-slate-800"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-400 leading-relaxed italic pr-2">
+                  &ldquo;{r.text}&rdquo;
+                </p>
+
+                <div className="w-full text-[9px] text-right text-slate-600 font-mono">
+                  Zapisano: {r.date}
+                </div>
+              </div>
+            ))
           )}
-        </form>
-      ) : (
-        <div className="p-4 bg-[#050505] border border-dashed border-white/10 rounded-xl text-center mb-6 font-mono text-[11px] text-gray-500">
-          *Połącz swoje kosmiczne konto, aby brać udział w dyskusjach pod grami.*
         </div>
-      )}
-
-      {/* Reviews feed mapped listing */}
-      <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1">
-        {gameReviews.map(r => (
-          <div key={r.id} className="p-3 bg-[#050505] border border-white/10 rounded-xl hover:border-cyan-400/20 transition-colors">
-            <div className="flex justify-between items-baseline mb-1">
-              <span className="text-xs font-black font-mono text-cyan-300 truncate max-w-40">{r.username}</span>
-              <span className="text-[10px] text-gray-500 font-mono shrink-0">{r.date}</span>
-            </div>
-
-            {/* Render stars row */}
-            <div className="flex gap-0.5 mb-1.5 items-center">
-              {Array.from({ length: r.rating }).map((_, stIdx) => (
-                <Star key={stIdx} className="h-3 w-3 text-yellow-500 fill-yellow-500 shrink-0" />
-              ))}
-              {Array.from({ length: 5 - r.rating }).map((_, stIdx) => (
-                <Star key={stIdx} className="h-3 w-3 text-gray-700 shrink-0" />
-              ))}
-
-              {r.isWeb3 && (
-                <span className="ml-1.5 text-[8px] font-mono text-emerald-400 flex items-center gap-0.5 leading-none bg-emerald-900/10 p-0.5 px-1 rounded border border-emerald-500/15">
-                  <ShieldCheck className="h-2.5 w-2.5 inline" /> smart wallet verified
-                </span>
-              )}
-            </div>
-
-            <p className="text-xs text-slate-300 leading-relaxed font-sans">{r.text}</p>
-          </div>
-        ))}
       </div>
-
     </div>
+  </div>
   );
 };
+export default ReviewSection;

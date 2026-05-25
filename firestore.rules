@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ------------------------------------
+    // Collection: Users (Account & stats)
+    // ------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) 
+        && isValidUser(incoming());
+      allow update: if isOwner(userId)
+        && isValidUser(incoming());
+      allow delete: if false; // Profiles are write-once delete-never by clients
+
+      function isValidUser(data) {
+        return data.get('username', '') is string && data.get('username', '').size() <= 100 && data.get('username', '').size() > 0
+          && data.get('email', '') is string && data.get('email', '').size() <= 150
+          && (data.get('level', 1) is int || data.get('level', 1) is float) && data.get('level', 1) >= 1
+          && (data.get('xp', 0) is int || data.get('xp', 0) is float) && data.get('xp', 0) >= 0
+          && (data.get('balance', 0) is int || data.get('balance', 0) is float) && data.get('balance', 0) >= 0
+          && data.get('badges', []) is list && data.get('badges', []).size() <= 100
+          && data.get('unlockedAchievements', []) is list && data.get('unlockedAchievements', []).size() <= 200
+          && data.get('walletConnected', false) is bool
+          && data.get('walletAddress', '') is string && data.get('walletAddress', '').size() <= 200
+          && data.get('walletProvider', '') is string && data.get('walletProvider', '').size() <= 150
+          && data.get('dailyMissions', []) is list && data.get('dailyMissions', []).size() <= 30
+          && data.get('missionDate', '') is string && data.get('missionDate', '').size() <= 50
+          ;
+      }
+    }
+
+    // ------------------------------------
+    // Collection: Leaderboards (Game Highscores)
+    // ------------------------------------
+    match /leaderboards/{gameSlug}/scores/{scoreId} {
+      allow list: if true; // Publicly queryable
+      allow get: if true;
+      allow create: if isSignedIn() 
+        && isValidId(gameSlug) && isValidId(scoreId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && isValidScore(incoming());
+      allow update, delete: if false; // Scores cannot be modified or deleted by clients
+
+      function isValidScore(data) {
+        return data.username is string && data.username.size() <= 60 && data.username.size() > 0
+          && data.score is int && data.score >= 0
+          && data.date is string && data.date.size() <= 30
+          && data.isWeb3 is bool
+          && data.userId == request.auth.uid
+          ;
+      }
+    }
+
+    // ------------------------------------
+    // Collection: Reviews
+    // ------------------------------------
+    match /reviews/{gameSlug}/entries/{entryId} {
+      allow list: if true; // Public reviews list
+      allow get: if true;
+      allow create: if isSignedIn()
+        && isValidId(gameSlug) && isValidId(entryId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && isValidReview(incoming());
+      allow update: if isSignedIn()
+        && isValidId(gameSlug) && isValidId(entryId)
+        && existing().userId == request.auth.uid
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().id == existing().id
+        && isValidReview(incoming());
+      allow delete: if isSignedIn()
+        && existing().userId == request.auth.uid;
+
+      function isValidReview(data) {
+        return data.id is string && data.id.size() <= 128
+          && data.username is string && data.username.size() <= 60 && data.username.size() > 0
+          && data.rating is int && data.rating >= 1 && data.rating <= 5
+          && data.text is string && data.text.size() <= 500
+          && data.date is string && data.date.size() <= 30
+          && data.isWeb3 is bool
+          && data.userId == request.auth.uid
+          ;
+      }
+    }
+  }
+}

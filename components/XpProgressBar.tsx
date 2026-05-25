@@ -1,34 +1,41 @@
-'use client';
+"use client";
 
 import React from "react";
 import { motion } from "motion/react";
 
 interface XpProgressBarProps {
-  currentXp: number;
+  xp: number;
   level: number;
 }
 
-export const XpProgressBar: React.FC<XpProgressBarProps> = ({ currentXp, level }) => {
-  const xpNeeded = level * 100;
-  const progressPercent = Math.min(100, Math.max(0, (currentXp / xpNeeded) * 100));
+export const XpProgressBar: React.FC<XpProgressBarProps> = ({ xp, level }) => {
+  const xpNeeded = level * 1500;
+  const progressPercent = Math.min((xp / xpNeeded) * 100, 100);
 
   return (
-    <div className="flex flex-col text-left w-full min-w-[70px]">
-      <div className="flex justify-between items-baseline gap-1 select-none">
-        <span className="text-[9px] text-gray-400 uppercase font-mono leading-none">lvl {level}</span>
-        <span className="text-[8px] text-cyan-400 font-mono leading-none">
-          {currentXp}/{xpNeeded} <span className="text-[7px] text-gray-500">XP</span>
-        </span>
+    <div id="xp-progress-bar-wrapper" className="w-full max-w-[200px] md:max-w-xs flex flex-col gap-1.5">
+      <div className="flex justify-between items-center text-[10px] font-mono tracking-wide text-slate-400">
+        <span>LVL {level}</span>
+        <span>{xp} / {xpNeeded} XP</span>
       </div>
-      {/* Dynamic Animated Bar with Framer Motion */}
-      <div className="w-full h-2 bg-[#050505] rounded-full overflow-hidden mt-1 border border-white/5 relative shadow-inner">
+      
+      {/* Outer track */}
+      <div className="w-full h-2 bg-slate-950/80 rounded-full overflow-hidden border border-slate-800 relative shadow-inner">
+        {/* Animated fluid filler */}
         <motion.div
+          id="xp-progress-fill"
           initial={{ width: 0 }}
           animate={{ width: `${progressPercent}%` }}
-          transition={{ duration: 0.65, ease: "easeOut" }}
-          className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full shadow-[0_0_8px_rgba(6,182,212,0.4)]"
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="h-full bg-gradient-to-r from-sky-400 via-sky-500 to-indigo-600 rounded-full"
+        />
+        
+        {/* Pulse glow highlighting progress */}
+        <div 
+          className="absolute inset-0 bg-gradient-to-r from-transparent to-white/10 opacity-30 animate-pulse pointer-events-none" 
         />
       </div>
     </div>
   );
 };
+export default XpProgressBar;

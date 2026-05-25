@@ -1,6 +1,12 @@
 {
-  "name": "Kosmofazowicze Portal Gier",
-  "description": "Kosmiczna platforma gamingowa z grami Web3, rankingami i wyzwaniami w ekosystemie Base.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Kosmo Games Web3",
+  "description": "Premium Web3 Arcade & Mini-Games Platform integrating dynamic highscore systems, reviews, daily missions, and an AI Oracle on the Base network.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
