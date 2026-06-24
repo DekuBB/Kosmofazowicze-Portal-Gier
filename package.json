@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@google/genai": "latest",
+    "@vercel/analytics": "^2.0.1",
     "firebase": "^10.7.1",
     "lucide-react": "^0.468.0",
     "motion": "latest",

@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import "./globals.css";
 import { GamePlatformProvider } from "../context/GamePlatformContext";
+import { Analytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
   title: "Kosmo Games Web3 Platform",
@@ -19,6 +20,7 @@ export default function RootLayout({
         <GamePlatformProvider>
           {children}
         </GamePlatformProvider>
+        <Analytics />
       </body>
     </html>
   );
